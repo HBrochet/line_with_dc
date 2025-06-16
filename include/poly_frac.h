@@ -218,6 +218,10 @@ void poly_frac_prune_rel_tol(
   struct poly_frac *pf, int wp_bin
 );
 
+void poly_frac_prune_rel_tol_real_max(
+  struct poly_frac *pf, int wp_bin
+);
+
 void mpc_rk1_prune_rel_tol_real_max(
   mpc_t *coeffs, int dim, int wp_bin, mpc_t *val
 );

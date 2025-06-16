@@ -761,6 +761,7 @@ void generate_poly_frac_DE(
 			for (int i=0; i<dim; i++) {
 				for (int j=0; j<dim; j++) {
           // cout << "i, j = " << i << ", " << j << endl;
+          // lnode_print(&mats_nd[s][i][j], NULL); cout << endl;
 					// nd_str = lnode_to_str(&mats_nd[s][i][j], (char*)", ");
           // if (s == 0 && i == 49 && j == 0) {
           // cout << "i, j = " << i << ", " << j << endl;
@@ -799,7 +800,7 @@ void generate_poly_frac_DE(
 				}
 			}
       // cout << "root results:" << endl;
-      // print_poly(roots, nroots-1);
+      // print_poly(roots[ep], nroots[ep]-1);
 		}
     if (mpc_lessthan_tol(roots[ep][0])) {
       mpc_set_ui(roots[ep][0], 0, MPFR_RNDN);

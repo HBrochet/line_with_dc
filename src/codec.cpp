@@ -1760,6 +1760,10 @@ void poly_frac_numer_roots_from_lnode(
 	);
 	// cout << "pf to be processed:" << endl;
 	// poly_frac_print(pf);
+	poly_frac_prune_rel_tol_real_max(pf, log10(2)*wp2);
+	// cout << "pf after pruning:" << endl;
+	// poly_frac_print(pf);
+
 	// cout << "original tree: " << (*s_tree) << endl;
 	// cout << "residual tree: " << (s_tree_copy) << endl;
 
@@ -1963,6 +1967,7 @@ void lnode_to_pf(
 			// INVERSE OF POLY_FRAC
 			//////
 			// cout << "COMPUTE INVERSE OF POLY_FRAC" << endl;
+			// lnode_print(nd, NULL); cout << endl;
 
 			// OUTPUT DENOMINATOR FROM INPUT NUMERATOR
 			// cout << "OUTPUT DENOMINATOR FROM INPUT NUMERATOR" << endl;
