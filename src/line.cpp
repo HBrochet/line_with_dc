@@ -391,6 +391,11 @@ int main(int argc, char *argv[])
       printf("--prune-eps-mode 1 not compatible with --opt-eps-less, switching to --prune-eps-mode -1\n");
       opt_prune_eps_mode = -1;
     }
+
+    if (opt_check_prec == 1) {
+      printf("--check-prec 1 not compatible with --opt-eps-less, switching to --check-prec 0\n");      
+      opt_check_prec = 0;
+    }
   }
 
   //////
