@@ -1,6 +1,8 @@
 #ifndef GLOBAL_VARS_H_
 #define GLOBAL_VARS_H_
 
+#include <stdio.h>
+
 // tolerance_digits limits the number of digits of the reationals
 // used for the eta_path
 extern int workprec;
@@ -53,4 +55,3 @@ extern FILE *dev_null_fptr;
 #define RESIDUAL_THRESHOLD 0.5
 
 #endif /* GLOBAL_VARS_H_ */
-

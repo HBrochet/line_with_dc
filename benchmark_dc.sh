@@ -53,7 +53,7 @@ Notes:
     suite in dependency-safe order.
   - For each card it runs:
       1. standard benchmark with `-w 0`
-      2. augmented DC singular benchmark with `-w 0 --sing-aug-dc`
+      2. augmented DC singular benchmark with `-w 0 --dc`
   - The human-readable outputs are compared with `diff -u`.
   - `dim`, `eta_deg`, and `blk_max` are read from the generated `partial/pfmat*.txt`
     files, so the benchmark does not require patching `line`.
@@ -487,6 +487,44 @@ run_line() {
   "$prg" "$@" >"$logfile" 2>&1
 }
 
+missing_reference_failure() {
+  local logfile="$1"
+  grep -q "Failed to open file for line count:" "$logfile"
+}
+
+run_line_with_auto_init() {
+  local compare_log="$1"
+  local init_log="$2"
+  shift 2
+
+  local -a compare_args=("$@")
+  local -a init_args=()
+  local status=0
+  local idx=0
+
+  run_line "$compare_log" "${compare_args[@]}" || status=$?
+  if [[ "$status" -eq 0 ]]; then
+    return 0
+  fi
+
+  if ! missing_reference_failure "$compare_log"; then
+    return "$status"
+  fi
+
+  while [[ "$idx" -lt "${#compare_args[@]}" ]]; do
+    if [[ "${compare_args[$idx]}" == "-w" || "${compare_args[$idx]}" == "--write" ]]; then
+      init_args+=("${compare_args[$idx]}" "1")
+      idx=$((idx + 2))
+    else
+      init_args+=("${compare_args[$idx]}")
+      idx=$((idx + 1))
+    fi
+  done
+
+  run_line "$init_log" "${init_args[@]}" || return $?
+  run_line "$compare_log" "${compare_args[@]}"
+}
+
 printf "%-28s %5s %7s %7s %11s %7s %8s %-6s %10s %8s %10s %8s %10s %10s\n" \
   "card" "dim" "eta_deg" "blk_max" "eta_ord_max" "reg_pts" "sing_pts" "dc_ok" "reg_std" "reg_dc" "sing_std" "dc/std" "line_std" "line_dc"
 printf "%-28s %5s %7s %7s %11s %7s %8s %-6s %10s %8s %10s %8s %10s %10s\n" \
@@ -514,6 +552,7 @@ for card in "${cards[@]}"; do
 
   run_dir="${run_prefix}-${card_name}/"
   std_log="${card_out_dir}/standard.log"
+  std_init_log="${card_out_dir}/standard.init.log"
   dc_log="${card_out_dir}/dc.log"
   std_res="${card_out_dir}/standard.txt"
   dc_res="${card_out_dir}/dc.txt"
@@ -522,7 +561,7 @@ for card in "${cards[@]}"; do
   std_status=0
   dc_status=0
 
-  run_line "$std_log" \
+  run_line_with_auto_init "$std_log" "$std_init_log" \
     -i "$card_path" \
     --parent-dir "$parent_dir" \
     -w 0 \
@@ -540,7 +579,7 @@ for card in "${cards[@]}"; do
     --parent-dir "$parent_dir" \
     -w 0 \
     --run-dir "$run_dir" \
-    --sing-aug-dc \
+    --dc \
     --result-file "$dc_res" || dc_status=$?
 
   if [[ "$dc_status" -ne 0 ]]; then
@@ -585,7 +624,27 @@ done
 echo
 echo "Logs and result files written to: $out_dir"
 
+# results on my laptop: 
+# Note that the DIFF is not relevant as the difference is very small
+# On this benchmark, the gain comes from some reduction of redundent computation 
+# and a save of memory allocation rather than from a different algorithmic method (when eta_deg < 32 DC actually performs similarly to the standart method)
+ 
+# (base) hadrienbrochet@Mac line-dc-clean % ./benchmark_dc.sh
 
-# card                           dim eta_deg blk_max eta_ord_max reg_pts sing_pts dc_ok     reg_std   reg_dc   sing_std  dc/std   line_std    line_dc
-
-# Logs and result files written to: check/cards/log/dc-bench_20260409_110351
+# card                           dim eta_deg blk_max eta_ord_max reg_pts sing_pts dc_ok     reg_std   reg_dc   sing_std   dc/std   line_std    line_dc
+# ----                           --- ------- ------- ----------- ------- -------- ------    -------   ------   --------  -------   --------    -------
+# 1L-3pt-full_ebr-ppt1             7       6       1         212       4        2 PASS     0.003085 0.003233   0.032745    0.948   1.826115   1.797922
+# 1L-3pt-full_ppt1-ppt2            7       9       1         212       9        1 PASS     0.006262 0.006722   0.046268    0.795   2.244081   2.171912
+# 1L-3pt-full_ppt1-ppt3            7       9       1         212      22        0 PASS     0.017078 0.017663        nan      nan   7.178527   7.369647
+# 1L-3pt-full_ppt3-ppt4            7       9       1         212      12        2 DIFF     0.013964 0.013407   0.052630    0.934  12.590360  11.784621
+# 1L-4pt_ebr-ppt1                  3       1       1         212       5        1 PASS     0.000854 0.000793   0.005306    1.372   0.232914   0.253777
+# 1L-4pt_ppt1-ppt2                 3       2       1         212       7        2 PASS     0.000597 0.000665   0.010275    0.951   0.476880   0.466010
+# 2L-2pt-full_ebr-ppt1             7      15       4         304       2        1 PASS     0.016916 0.017848   0.823965    0.627  22.278713  17.180422
+# 2L-2pt-full_ppt1-ppt2            7       5       4         304      21        5 PASS     0.006854 0.007108   0.339674    0.516  35.620223  20.212997
+# 2L-2pt-full_ppt1-ppt3            7      13       4         304       2        0 PASS     0.014707 0.014429        nan      nan   3.252462   3.315530
+# 2L-2pt-full_ppt3-ppt4            7      12       4         304       5        1 DIFF     0.021838 0.021679   0.582136    0.663  59.555668  55.863955
+# 1L-3pt-full_amf-ppt1             7       1       1         212       4        2 PASS     0.008416 0.008105   0.024842    0.968   1.730030   1.682840
+# 1L-4pt_amf-ppt1                  6       1       1         212       4        2 PASS     0.006596 0.006729   0.032092    1.023   1.829385   1.852598
+# 1L-4pt_amf-ppt2                  6       1       1         212       4        2 PASS     0.005896 0.006116   0.026716    0.990   1.576434   1.563692
+# 2L-2pt-full_amf-ppt1             7       8       4         304       4        2 PASS     0.035138 0.038464   0.544620    0.588  24.780374  16.627918
+# 2L-2pt-full_amf-ppt2             7       8       4         304       7        2 PASS     0.040308 0.039649   0.491974    0.473  25.572962  15.597108
