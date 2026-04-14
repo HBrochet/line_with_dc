@@ -575,7 +575,6 @@ void wrt_cmp_DE(
       int bench_nroots, bench_zero_label;
       snprintf(tmp_filepath, sizeof(tmp_filepath), "%s%d%s", filepath_roots, ep, file_ext);
       fprintf(logfptr, "\nreading mpc_t roots from file %s\n", tmp_filepath); fflush(logfptr);
-      require_readable_file(tmp_filepath, "roots reference");
       bench_nroots = count_lines(tmp_filepath) - 1;
       bench_roots = new mpc_t[bench_nroots];
       init_rk1_mpc(bench_roots, bench_nroots);
@@ -614,7 +613,6 @@ void wrt_cmp_DE(
       poly_frac_rk2_build(bench_pfmat, dim, dim);
       snprintf(tmp_filepath, sizeof(tmp_filepath), "%s%d%s", filepath_matrix, ep, file_ext);
       fprintf(logfptr, "\nreading poly_frac DE from file %s\n", tmp_filepath); fflush(logfptr);
-      require_readable_file(tmp_filepath, "DE reference");
       poly_frac_rk2_from_file(tmp_filepath, bench_pfmat, dim, dim);
       fprintf(logfptr, "CHECK pfmat...\n");
       poly_frac_rk2_perm_roots(bench_pfmat, perm[ep], dim, dim);
@@ -1488,3 +1486,4 @@ void sys_block_info(
   del_rk3_tens(sblock_den, b_len, sb_len);
 
 }
+

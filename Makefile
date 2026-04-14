@@ -1,7 +1,5 @@
 USE_OPENMP ?= yes
 
-BREW_PREFIX := $(shell if [ -d /opt/homebrew ]; then printf /opt/homebrew; elif [ -d /usr/local ]; then printf /usr/local; fi)
-
 ifeq ($(shell uname),Darwin)  # for macOS
 	CXXFLAGS = -std=c++17
 
@@ -40,16 +38,16 @@ endif
 
 # HANDLE DEPENDENCIES
 # directories containing header files of the dependencies
-LINE_GMP_INCLUDE ?= $(shell if [ -n "$(BREW_PREFIX)" ] && [ -d "$(BREW_PREFIX)/opt/gmp/include" ]; then printf "$(BREW_PREFIX)/opt/gmp/include"; fi)
-LINE_MPFR_INCLUDE ?= $(shell if [ -n "$(BREW_PREFIX)" ] && [ -d "$(BREW_PREFIX)/opt/mpfr/include" ]; then printf "$(BREW_PREFIX)/opt/mpfr/include"; fi)
-LINE_MPC_INCLUDE ?= $(shell if [ -n "$(BREW_PREFIX)" ] && [ -d "$(BREW_PREFIX)/opt/libmpc/include" ]; then printf "$(BREW_PREFIX)/opt/libmpc/include"; fi)
-LINE_OPENSSL_INCLUDE ?= $(shell if [ -n "$(BREW_PREFIX)" ] && [ -d "$(BREW_PREFIX)/opt/openssl@3/include" ]; then printf "$(BREW_PREFIX)/opt/openssl@3/include"; fi)
+LINE_GMP_INCLUDE ?=
+LINE_MPFR_INCLUDE ?=
+LINE_MPC_INCLUDE ?=
+LINE_OPENSSL_INCLUDE ?=
 
 # directories containing libraries of the dependencies
-LINE_GMP_LIB ?= $(shell if [ -n "$(BREW_PREFIX)" ] && [ -d "$(BREW_PREFIX)/opt/gmp/lib" ]; then printf "$(BREW_PREFIX)/opt/gmp/lib"; fi)
-LINE_MPFR_LIB ?= $(shell if [ -n "$(BREW_PREFIX)" ] && [ -d "$(BREW_PREFIX)/opt/mpfr/lib" ]; then printf "$(BREW_PREFIX)/opt/mpfr/lib"; fi)
-LINE_MPC_LIB ?= $(shell if [ -n "$(BREW_PREFIX)" ] && [ -d "$(BREW_PREFIX)/opt/libmpc/lib" ]; then printf "$(BREW_PREFIX)/opt/libmpc/lib"; fi)
-LINE_OPENSSL_LIB ?= $(shell if [ -n "$(BREW_PREFIX)" ] && [ -d "$(BREW_PREFIX)/opt/openssl@3/lib" ]; then printf "$(BREW_PREFIX)/opt/openssl@3/lib"; fi)
+LINE_GMP_LIB ?=
+LINE_MPFR_LIB ?=
+LINE_MPC_LIB ?=
+LINE_OPENSSL_LIB ?=
 
 CFLAGS += $(foreach dir, $(LINE_GMP_INCLUDE) $(LINE_MPFR_INCLUDE) $(LINE_MPC_INCLUDE) $(LINE_OPENSSL_INCLUDE), -I$(dir))
 CXXFLAGS += $(foreach dir, $(LINE_GMP_INCLUDE) $(LINE_MPFR_INCLUDE) $(LINE_MPC_INCLUDE) $(LINE_OPENSSL_INCLUDE), -I$(dir))
