@@ -52,7 +52,7 @@ Notes:
   - With no positional cards, the script benchmarks the default `check/cards`
     suite in dependency-safe order.
   - For each card it runs:
-      1. standard benchmark with `-w 1` (generates intermediate data)
+      1. standard benchmark with `-w 0`
       2. augmented DC singular benchmark with `-w 0 --sing-aug-dc`
   - The human-readable outputs are compared with `diff -u`.
   - `dim`, `eta_deg`, and `blk_max` are read from the generated `partial/pfmat*.txt`
@@ -525,7 +525,7 @@ for card in "${cards[@]}"; do
   run_line "$std_log" \
     -i "$card_path" \
     --parent-dir "$parent_dir" \
-    -w 1 \
+    -w 0 \
     --run-dir "$run_dir" \
     --result-file "$std_res" || std_status=$?
 
