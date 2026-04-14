@@ -152,7 +152,6 @@ int main(int argc, char *argv[])
 		{"prune-eps-mode", required_argument, NULL, 0},
 		{"eps-log", required_argument, NULL, 0},
 		{"eps-less", no_argument, NULL, 0},
-		{"sing-aug-dc", no_argument, NULL, 0},
 		{"dc", no_argument, NULL, 0},
 		{0, 0, 0, 0} // terminator
 	};
@@ -326,9 +325,6 @@ int main(int argc, char *argv[])
         } else if (strcmp("eps-less", long_options[long_index].name) == 0) {
 					printf("Option --eps-less activated.\n");
 					opt_eps_less = 1;
-        } else if (strcmp("sing-aug-dc", long_options[long_index].name) == 0) {
-					printf("Option --sing-aug-dc activated.\n");
-					opt_singular_series_mode = SINGULAR_SERIES_AUG_DC;
         } else if (strcmp("dc", long_options[long_index].name) == 0) {
 					printf("Option --dc activated.\n");
 					opt_series_dc = 1;

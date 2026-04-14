@@ -27,22 +27,6 @@ extern "C" {
 // needed for csvd
 static int c__0 = 0;
 
-// forward declaration of solve_block_dc (defined in eq_solver_dc.cpp)
-void solve_block_dc(mpc_t **solutions,
-  mpc_t *lcm, mpc_t ***block, mpc_t **const_term,
-  int *b_idx, int b_len, int sb_len,
-  int eta_ord, int lcm_deg, int block_max_deg
-);
-
-void zero_solve_block_rs_augmented(mpc_t *****solutions,
-  mpc_t *lcm, mpc_t ***block,
-  int *b_idx, int b_len, int sb_len,
-  int eta_ord, int lcm_deg, int block_max_deg,
-  mpc_t *eig_list, int *cum_eig, int num_cum_eig,
-  int *block_log_len, int *sol_log_len, int num_classes,
-  bool particular, mpc_t ****const_term, int *rhs_log_len
-);
-
 
 double estimate_convergence(
   mpc_t *coeffs, int dim, mpc_t *val
