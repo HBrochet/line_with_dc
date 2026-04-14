@@ -122,6 +122,8 @@ int main(int argc, char *argv[])
   int opt_prune_eps_mode = 1, opt_prune_eps_mode_from_terminal = 0;
   int opt_eps_log = 0;
   int opt_eps_less = 0;
+  int opt_series_dc = 0;
+  int opt_singular_series_mode = SINGULAR_SERIES_STD;
 
 	// defining long options
 	struct option long_options[] = {
@@ -150,6 +152,8 @@ int main(int argc, char *argv[])
 		{"prune-eps-mode", required_argument, NULL, 0},
 		{"eps-log", required_argument, NULL, 0},
 		{"eps-less", no_argument, NULL, 0},
+		{"sing-aug-dc", no_argument, NULL, 0},
+		{"dc", no_argument, NULL, 0},
 		{0, 0, 0, 0} // terminator
 	};
 
@@ -322,6 +326,13 @@ int main(int argc, char *argv[])
         } else if (strcmp("eps-less", long_options[long_index].name) == 0) {
 					printf("Option --eps-less activated.\n");
 					opt_eps_less = 1;
+        } else if (strcmp("sing-aug-dc", long_options[long_index].name) == 0) {
+					printf("Option --sing-aug-dc activated.\n");
+					opt_singular_series_mode = SINGULAR_SERIES_AUG_DC;
+        } else if (strcmp("dc", long_options[long_index].name) == 0) {
+					printf("Option --dc activated.\n");
+					opt_series_dc = 1;
+					opt_singular_series_mode = SINGULAR_SERIES_AUG_DC;
         }
 				break;
 			case '?':
@@ -1697,6 +1708,7 @@ int main(int argc, char *argv[])
       filepath_path, filepath_path_tags, filepath_sol, dir_partial,
       file_ext, logfptr, opt_write, opt_checkpoint,
       opt_check_conv, opt_check_resid,
+      opt_series_dc, opt_singular_series_mode,
       terminal
     );
     fprintf(terminal, "\033[11D\033[K"); fflush(terminal); usleep(sleep_time);

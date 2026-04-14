@@ -13,6 +13,7 @@ using namespace std;
 #include "system_analyzer.h"
 #include "poly_frac.h"
 #include "pf_normalize.h"
+#include "eq_solver.h"
 // #include "bc_gen.h"
 extern "C" {
   #include "algebra.h"
@@ -25,6 +26,22 @@ extern "C" {
 
 // needed for csvd
 static int c__0 = 0;
+
+// forward declaration of solve_block_dc (defined in eq_solver_dc.cpp)
+void solve_block_dc(mpc_t **solutions,
+  mpc_t *lcm, mpc_t ***block, mpc_t **const_term,
+  int *b_idx, int b_len, int sb_len,
+  int eta_ord, int lcm_deg, int block_max_deg
+);
+
+void zero_solve_block_rs_augmented(mpc_t *****solutions,
+  mpc_t *lcm, mpc_t ***block,
+  int *b_idx, int b_len, int sb_len,
+  int eta_ord, int lcm_deg, int block_max_deg,
+  mpc_t *eig_list, int *cum_eig, int num_cum_eig,
+  int *block_log_len, int *sol_log_len, int num_classes,
+  bool particular, mpc_t ****const_term, int *rhs_log_len
+);
 
 
 double estimate_convergence(
@@ -452,7 +469,7 @@ void zero_solve_block(mpc_t *****solutions,
   int eta_ord, int lcm_deg, int block_max_deg,
   mpc_t *eig_list, int *cum_eig, int num_cum_eig,
   int *block_log_len, int *sol_log_len, int num_classes,
-  bool particular=false, mpc_t ****const_term = NULL, int *rhs_log_len = NULL
+  bool particular, mpc_t ****const_term, int *rhs_log_len
   // ,int match_in_zero = 0, int lam0 = 0, mpc_t **boundary = NULL
 ) {
   int print = 0;
@@ -1034,6 +1051,7 @@ void propagate_regular(
   int npoles, mpc_t *poles,
   int nblocks, int **prof, int **sb_grid, int eta_ord,
   int opt_check_conv, int opt_check_resid,
+  int opt_series_dc,
   FILE *logfptr,
   int neta_values_offset, int neta_values_global, FILE *terminal
 ) {
@@ -1169,12 +1187,21 @@ void propagate_regular(
       }
 
       // SOLVE
-      solve_block(
-        *solutions,
-        lcm[b], block, const_term[0][0],
-        b_idx, b_len, sb_len,
-        eta_ord, lcm_deg[b], block_max_deg[b]
-      );
+      if (opt_series_dc) {
+        solve_block_dc(
+          *solutions,
+          lcm[b], block, const_term[0][0],
+          b_idx, b_len, sb_len,
+          eta_ord, lcm_deg[b], block_max_deg[b]
+        );
+      } else {
+        solve_block(
+          *solutions,
+          lcm[b], block, const_term[0][0],
+          b_idx, b_len, sb_len,
+          eta_ord, lcm_deg[b], block_max_deg[b]
+        );
+      }
 
       if (print) {
       cout << endl;
@@ -1455,9 +1482,9 @@ void evaluate_series_around_zero(
   mpc_t *****solutions,
   // int block_max_deg,
   mpc_t *eig_list, int num_eig, int *eig_labels, int *log_prof, int dim1, int dim2, int eta_ord, int num_classes, int lam0,
-  bool rk4 = false, mpc_t ****rk4_sol = NULL,
-  int *match_constr_dim = NULL, int **match_constr_idx = NULL, bool particular = true,
-  int analytic_continuation = 0
+  bool rk4, mpc_t ****rk4_sol,
+  int *match_constr_dim, int **match_constr_idx, bool particular,
+  int analytic_continuation
 ) {
   int print = 0;
   if (print) {cout << "eval point: "; print_mpc(mpc_eta); cout << endl;}
@@ -4614,7 +4641,7 @@ void solve_zero(
   int *is_mass, int *skip_inv, int ninvs, mpc_t *PS_ini, mpc_t *PS_fin, char *eps_str,
   int try_analytic,
   int **bound_behav, int **mi_eig, int *mi_eig_num,
-  int opt_check_conv, int opt_check_resid,
+  int opt_check_conv, int opt_check_resid, int opt_singular_series_mode,
   FILE *logfptr, FILE *terminal
 ) {
   /*
@@ -4915,7 +4942,6 @@ void solve_zero(
       eta_ord,
       sol, num_cum_eig, cum_eig, sblock_log_len, rhs_log_len, log_prof
     );
-
     if (print) {
     cout << endl; cout << "block_max_deg = " << block_max_deg[b] << endl;
     cout << "block:" << endl; print_rk3_mpc(block, b_len, b_len, block_max_deg[b]+1);
@@ -5155,15 +5181,43 @@ void solve_zero(
         init_rk4_mpc(psol[n], sol_log_len[lam], b_len, 1, eta_ord+1);
       }
 
-      // HOMOGENEOUS SOLUTION
+      // HOMOGENEOUS SOLUTION (fused with particular when augmented mode and sb_len > 0)
       // cout << endl; cout << "ENTER to solve homogeneous" << endl;
       // getchar();
-      zero_solve_block(hsol,
-        lcm[b], block,
-        b_idx, b_len, sb_len,
-        eta_ord, lcm_deg[b], block_max_deg[b],
-        eig_list, cum_eig, num_cum_eig,
-        block_log_len, sol_log_len, num_classes);
+      bool aug_fused = sb_len > 0 &&
+        opt_singular_series_mode == SINGULAR_SERIES_AUG_DC;
+      if (aug_fused) {
+        for (int lam = 0; lam < num_classes; lam++) {
+          if (block_log_len[lam] == 0 && rhs_log_len[lam] > 0) {
+            aug_fused = false;
+            break;
+          }
+        }
+      }
+      if (aug_fused) {
+        zero_solve_block_rs_augmented_fused(hsol, psol,
+          lcm[b], block,
+          b_idx, b_len, sb_len,
+          eta_ord, lcm_deg[b], block_max_deg[b],
+          eig_list, cum_eig, num_cum_eig,
+          block_log_len, sol_log_len, num_classes,
+          const_term, rhs_log_len);
+      } else if (opt_singular_series_mode == SINGULAR_SERIES_AUG_DC) {
+        zero_solve_block_rs_augmented(hsol,
+          lcm[b], block,
+          b_idx, b_len, sb_len,
+          eta_ord, lcm_deg[b], block_max_deg[b],
+          eig_list, cum_eig, num_cum_eig,
+          block_log_len, sol_log_len, num_classes,
+          false, NULL, NULL);
+      } else {
+        zero_solve_block(hsol,
+          lcm[b], block,
+          b_idx, b_len, sb_len,
+          eta_ord, lcm_deg[b], block_max_deg[b],
+          eig_list, cum_eig, num_cum_eig,
+          block_log_len, sol_log_len, num_classes);
+      }
       
       if (print) {
       cout << endl; cout << "SOLUTION OF THE HOMOGENEOUS" << endl;
@@ -5181,18 +5235,30 @@ void solve_zero(
       }
 
       // PARTICULAR SOLUTION
-      if (sb_len > 0) {
+      if (sb_len > 0 && !aug_fused) {
         // cout << endl; cout << "ENTER to solve particular" << endl;
         // getchar();
-        zero_solve_block(psol,
-          lcm[b], block,
-          b_idx, b_len, sb_len,
-          eta_ord, lcm_deg[b], block_max_deg[b],
-          eig_list, cum_eig, num_cum_eig,
-          block_log_len, sol_log_len, num_classes,
-          true, const_term, rhs_log_len
-          // ,match_in_zero, lam0, *solutions + offset
-        );
+        if (opt_singular_series_mode == SINGULAR_SERIES_AUG_DC) {
+          zero_solve_block_rs_augmented(psol,
+            lcm[b], block,
+            b_idx, b_len, sb_len,
+            eta_ord, lcm_deg[b], block_max_deg[b],
+            eig_list, cum_eig, num_cum_eig,
+            block_log_len, sol_log_len, num_classes,
+            true, const_term, rhs_log_len
+            // ,match_in_zero, lam0, *solutions + offset
+          );
+        } else {
+          zero_solve_block(psol,
+            lcm[b], block,
+            b_idx, b_len, sb_len,
+            eta_ord, lcm_deg[b], block_max_deg[b],
+            eig_list, cum_eig, num_cum_eig,
+            block_log_len, sol_log_len, num_classes,
+            true, const_term, rhs_log_len
+            // ,match_in_zero, lam0, *solutions + offset
+          );
+        }
 
         if (print) {
         cout << endl; cout << "SOLUTION OF THE PARTICULAR" << endl;
@@ -6005,6 +6071,7 @@ void propagate_infty(
   int **bound_behav, int **mi_eig, int *mi_eig_num,
   int nloops, int eta_ord,
   int opt_check_conv, int opt_check_resid,
+  int opt_series_dc, int opt_singular_series_mode,
   FILE *logfptr, FILE *terminal
 ) {
   int print = 0;
@@ -6356,7 +6423,7 @@ void propagate_infty(
       is_mass, skip_inv, ninvs, PS_ini, PS_fin, eps_str,
       0,
       bound_behav_reg, mi_eig, mi_eig_num,
-      opt_check_conv, opt_check_resid,
+      opt_check_conv, opt_check_resid, opt_singular_series_mode,
       logfptr, terminal
     );
     clock_gettime(CLOCK_MONOTONIC, &end_el_singular);
@@ -6423,6 +6490,7 @@ void propagate_along_path(
   int *is_mass, int *skip_inv,
   int **bound_behav, int **mi_eig, int *mi_eig_num,
   int opt_check_conv, int opt_check_resid,
+  int opt_series_dc, int opt_singular_series_mode,
   FILE *logfptr, FILE *terminal
 ) {
   int print = 0;
@@ -6586,6 +6654,7 @@ void propagate_along_path(
           nroots, roots,
           nblocks, prof, sb_grid, eta_ord,
           opt_check_conv, opt_check_resid,
+          opt_series_dc,
           logfptr,
           et-nreg_steps, neta_values, terminal
         );
@@ -6855,7 +6924,7 @@ void propagate_along_path(
           is_mass, skip_inv, ninvs, PS_ini, PS_fin, eps_str,
           try_analytic,
           bound_behav, mi_eig, mi_eig_num,
-          opt_check_conv, opt_check_resid,
+          opt_check_conv, opt_check_resid, opt_singular_series_mode,
           logfptr, terminal
         );
         clock_gettime(CLOCK_MONOTONIC, &end_el_singular);
@@ -6940,6 +7009,7 @@ void propagate_eps(
   char *filepath_path, char *filepath_path_tags, char *filepath_sol, char* dir_partial,
   char *file_ext, FILE *logfptr, int opt_write, int opt_checkpoint,
   int opt_check_conv, int opt_check_resid,
+  int opt_series_dc, int opt_singular_series_mode,
   FILE *terminal
 ) {
   int print = 0;
@@ -7038,7 +7108,7 @@ void propagate_eps(
       nroots[ep], roots[ep],
       bound_behav, mi_eig, mi_eig_num,
       nloops, eta_ord,
-      opt_check_conv, opt_check_resid,
+      opt_check_conv, opt_check_resid, opt_series_dc, opt_singular_series_mode,
       logfptr, terminal
     );
 
@@ -7100,6 +7170,7 @@ void propagate_eps(
     is_mass, skip_inv,
     bound_behav, mi_eig, mi_eig_num,
     opt_check_conv, opt_check_resid,
+    opt_series_dc, opt_singular_series_mode,
     logfptr, terminal
   );
   fprintf(logfptr, "\nresult of ep = %d\n", ep);
@@ -7131,4 +7202,3 @@ void propagate_eps(
   // delete[] roots[ep];
 
 }
-

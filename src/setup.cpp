@@ -3515,6 +3515,7 @@ void wrt_cmp_path(
       // COMPARE PATH POINTS      
       snprintf(tmp_filepath, sizeof(tmp_filepath), "%s%d%s", filepath_path, ep, file_ext);
       fprintf(logfptr, "\nreading path points from file %s\n", tmp_filepath); fflush(logfptr);
+      require_readable_file(tmp_filepath, "path reference");
       mpc_t *bench_path;
       int bench_neta_values = count_lines(tmp_filepath);
       if (bench_neta_values != neta_values[ep]) {
@@ -3538,6 +3539,7 @@ void wrt_cmp_path(
       // COMPARE PATH TAGS
       snprintf(tmp_filepath, sizeof(tmp_filepath), "%s%d%s", filepath_path_tags, ep, file_ext);
       fprintf(logfptr, "reading path tags from file %s\n", tmp_filepath); fflush(logfptr);
+      require_readable_file(tmp_filepath, "path-tag reference");
       int *bench_path_tags = new int[neta_values[ep]];
       int_rk1_from_file(tmp_filepath, bench_path_tags, neta_values[ep]);
       fprintf(logfptr, "CHECK path tags...\n");
@@ -3553,6 +3555,7 @@ void wrt_cmp_path(
       // permutation of roots is needed in order to compare singular labels
       snprintf(tmp_filepath, sizeof(tmp_filepath), "%s%d%s", filepath_sing_lab, ep, file_ext);
       fprintf(logfptr, "reading sing labs from file %s\n", tmp_filepath); fflush(logfptr);
+      require_readable_file(tmp_filepath, "singularity-label reference");
       int bench_nsings, *bench_sing_lab;
       bench_nsings = count_lines(tmp_filepath);
       if (bench_nsings != nsings[ep]) {
@@ -3750,4 +3753,3 @@ void nlist_rk1_free(nlist *nl, int dim) {
     nlist_free(&nl[i]);
   }
 }
-

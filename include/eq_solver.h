@@ -1,7 +1,18 @@
 #ifndef EQ_SOLVER_H
 #define EQ_SOLVER_H
 
+enum singular_series_mode {
+  SINGULAR_SERIES_STD = 0,
+  SINGULAR_SERIES_AUG_DC = 2
+};
+
 void solve_block(mpc_t **solutions,
+  mpc_t *lcm, mpc_t ***block, mpc_t **const_term,
+  int *b_idx, int b_len, int sb_len,
+  int eta_ord, int lcm_deg, int block_max_deg
+);
+
+void solve_block_dc(mpc_t **solutions,
   mpc_t *lcm, mpc_t ***block, mpc_t **const_term,
   int *b_idx, int b_len, int sb_len,
   int eta_ord, int lcm_deg, int block_max_deg
@@ -15,6 +26,25 @@ void zero_solve_block(mpc_t *****solutions,
   int *block_log_len, int *sol_log_len, int num_classes,
   bool particular=false, mpc_t ****const_term = NULL, int *rhs_log_len = NULL
   // ,int match_in_zero = 0, int lam0 = 0, mpc_t **boundary = NULL
+);
+
+void zero_solve_block_rs_augmented(mpc_t *****solutions,
+  mpc_t *lcm, mpc_t ***block,
+  int *b_idx, int b_len, int sb_len,
+  int eta_ord, int lcm_deg, int block_max_deg,
+  mpc_t *eig_list, int *cum_eig, int num_cum_eig,
+  int *block_log_len, int *sol_log_len, int num_classes,
+  bool particular=false, mpc_t ****const_term = NULL, int *rhs_log_len = NULL
+);
+
+void zero_solve_block_rs_augmented_fused(
+  mpc_t *****hsol, mpc_t *****psol,
+  mpc_t *lcm, mpc_t ***block,
+  int *b_idx, int b_len, int sb_len,
+  int eta_ord, int lcm_deg, int block_max_deg,
+  mpc_t *eig_list, int *cum_eig, int num_cum_eig,
+  int *block_log_len, int *sol_log_len, int num_classes,
+  mpc_t ****const_term, int *rhs_log_len
 );
 
 void match_next_eta(
@@ -38,6 +68,7 @@ void propagate_regular(
   int npoles, mpc_t *poles,
   int nblocks, int **prof, int **sb_grid, int eta_ord,
   int opt_check_conv, int opt_check_resid,
+  int opt_series_dc,
   FILE *logfptr,
   int neta_values_offset, int neta_values_global, FILE *terminal
 );
@@ -124,7 +155,7 @@ void solve_zero(
   int *is_mass, int *skip_inv, int ninvs, mpc_t *PS_ini, mpc_t *PS_fin, char *eps_str,
   int try_analytic,
   int **bound_behav, int **mi_eig, int *mi_eig_num,
-  int opt_check_conv, int opt_check_resid,
+  int opt_check_conv, int opt_check_resid, int opt_singular_series_mode,
   FILE *logfptr, FILE *terminal
 );
 
@@ -159,6 +190,7 @@ void propagate_along_path(
   int *is_mass, int *skip_inv,
   int **bound_behav, int **mi_eig, int *mi_eig_num,
   int opt_check_conv, int opt_check_resid,
+  int opt_series_dc, int opt_singular_series_mode,
   FILE *logfptr, FILE *terminal
 );
 
@@ -182,6 +214,7 @@ void propagate_eps(
   char *filepath_path, char *filepath_path_tags, char *filepath_sol, char* dir_partial,
   char *file_ext, FILE *logfptr, int opt_write, int opt_checkpoint,
   int opt_check_conv, int opt_check_resid,
+  int opt_series_dc, int opt_singular_series_mode,
   FILE *terminal
 );
 

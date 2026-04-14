@@ -61,6 +61,11 @@ void join_path(
   char *parent, char *name
 );
 
+void require_readable_file(
+  const char *filepath,
+  const char *context
+);
+
 int mpfr_lessthan_tol(mpfr_t in);
 
 int mpfr_sign_within_tol(mpfr_t in);

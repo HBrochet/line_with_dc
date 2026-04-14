@@ -15,6 +15,10 @@ void add_poly(mpc_t *, mpc_t *, mpc_t *, int, int);
 
 void mul_poly(mpc_t *, mpc_t *, mpc_t *, int, int);
 
+void mul_poly_full(mpc_t *, mpc_t *, mpc_t *, int, int);
+
+void mul_poly_segment(mpc_t *, mpc_t *, mpc_t *, int, int, int, int);
+
 void mul_poly_mpq(mpq_t *out_pol, mpq_t *pol1, mpq_t *pol2, int deg1, int deg2);
 
 void mul_poly_mpq_wrp(mpq_t *out_pol, mpq_t *pol1, mpq_t *pol2, int deg1, int deg2);

@@ -235,6 +235,10 @@ int int_pow_int(int base, int exp) {
 
 int count_lines(char *filename) {
   FILE *fptr = fopen(filename, "r");
+  if (fptr == NULL) {
+    fprintf(stderr, "error while opening file %s\n", filename);
+    exit(1);
+  }
 	int count = 0;
 	char *line = NULL;
 	size_t line_len = 0;
@@ -245,6 +249,20 @@ int count_lines(char *filename) {
 	}
   fclose(fptr);
   return count;
+}
+
+
+void require_readable_file(
+  const char *filepath,
+  const char *context
+) {
+  FILE *fptr = fopen(filepath, "r");
+  if (fptr == NULL) {
+    fprintf(stderr, "missing %s file: %s\n", context, filepath);
+    fprintf(stderr, "If you are using --write 0 with a new --run-dir, run once with --write 1 to generate the reference files first.\n");
+    exit(1);
+  }
+  fclose(fptr);
 }
 
 
@@ -1296,4 +1314,3 @@ void interpolate_epsilon_orders_prune(
   mpc_rk3_clear(inv_eps_mat_red, null_pow, eps_num-1, eps_num-1);
   del_rk3_tens(inv_eps_mat_red, null_pow, eps_num-1);
 }
-

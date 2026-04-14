@@ -1,7 +1,29 @@
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "mpc.h"
 #include "global_vars.h"
+
+static void prepare_mpc_input(FILE *fptr, char *file_name, const char *context) {
+  int c;
+  do {
+    c = fgetc(fptr);
+  } while (c != EOF && isspace((unsigned char) c));
+
+  if (c == EOF) {
+    fprintf(stderr, "Unexpected end of file while reading %s from %s\n", context, file_name);
+    exit(1);
+  }
+
+  if (c != '(') {
+    fprintf(stderr, "Invalid MPC input format in %s while reading %s\n", file_name, context);
+    fprintf(stderr, "Expected raw complex entries written by mpc_rk1_to_file/mpc_rk2_to_file.\n");
+    fprintf(stderr, "Files written with --result-file are human-readable and cannot be used with --check-with.\n");
+    exit(1);
+  }
+
+  ungetc(c, fptr);
+}
 
 void int_rk1_to_file(
   char *file_name, int *tens, int dim1
@@ -154,6 +176,7 @@ void mpc_rk1_from_file(
     // fgets(line, count, fptr);
 
     // convert to mpc
+    prepare_mpc_input(fptr, file_name, "rank-1 MPC tensor");
     mpc_inp_str(tens[i], fptr, 0, 10, MPFR_RNDN);
     
   }
@@ -178,6 +201,7 @@ void mpc_rk2_from_file(
   char c, *line;
   for (int i1=0; i1<dim1; i1++) {
     for (int i2=0; i2<dim2; i2++) {
+      prepare_mpc_input(fptr, file_name, "rank-2 MPC tensor");
       mpc_inp_str(tens[i1][i2], fptr, 0, 10, MPFR_RNDN);
     }
   }
@@ -240,6 +264,7 @@ void int_rk0_mpc_rk1_from_file(
     // fgets(line, count, fptr);
 
     // convert to mpc
+    prepare_mpc_input(fptr, file_name, "rank-1 MPC tensor");
     mpc_inp_str(tens[i], fptr, 0, 10, MPFR_RNDN);
   }
 
@@ -282,5 +307,4 @@ int copy_file(
 
 	return 0;
 }
-
 
