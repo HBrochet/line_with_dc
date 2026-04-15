@@ -1495,7 +1495,7 @@ void load_DE_matrices(
 ) {
 	for (int s=0; s<ninvs; s++) {
     if (skip_inv[s] == 1) {continue;}
-		char tmp_filepath[200];
+		char tmp_filepath[400];
 		snprintf(tmp_filepath, sizeof(tmp_filepath), "%s%d%s", filepath_mats, s, file_ext);
 		read_mat_to_str(&mats_str[s], dim, tmp_filepath);
 	}
@@ -3498,7 +3498,7 @@ void wrt_cmp_path(
   char *file_ext, char *filepath_path, char *filepath_path_tags, char* filepath_sing_lab,
   FILE *logfptr, int opt_write
 ) {
-  char tmp_filepath[200];
+  char tmp_filepath[400];
   // for (int ep=0; ep<eps_num; ep++) {
     if (opt_write) {
       // WRITE TO FILE
@@ -3750,4 +3750,3 @@ void nlist_rk1_free(nlist *nl, int dim) {
     nlist_free(&nl[i]);
   }
 }
-

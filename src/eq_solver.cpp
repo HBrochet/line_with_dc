@@ -6997,7 +6997,7 @@ void propagate_eps(
   FILE *terminal
 ) {
   int print = 0;
-  char tmp_filepath[200];
+  char tmp_filepath[400];
 
   // struct poly_frac **pfmat;
   // malloc_rk2_tens(pfmat, dim, dim);
