@@ -6,6 +6,9 @@ line
 obj/
 check/cards/log/
 test/log/
+benchmark-log/
+.history/
+check/**/points/*/dc-bench-*/
 **/amflow/*/kira/*
 !check/**/amflow/*/kira/results/
 check/**/amflow/*/kira/results/*
